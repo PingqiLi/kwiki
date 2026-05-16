@@ -7,7 +7,7 @@ description: 批量处理目录下所有未 ingest 的文件，全自动无交�
 
 **目录：** $ARGUMENTS
 
-如果 $ARGUMENTS 为空，默认处理 raw/01-papers/。
+如果 $ARGUMENTS 为空，默认处理 raw/。
 
 执行顺序：
 1. 扫描目标目录，与 .manifest.json 对比，找出未处理文件

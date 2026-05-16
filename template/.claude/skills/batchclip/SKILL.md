@@ -43,11 +43,11 @@ description: 批量 clip 多个 URL，支持直接传 URL 列表或文本文件�
 
 对每个 URL，按 `/clip` 的路由规则逐条处理：
 
-- `arxiv.org` → fetch abs 页，保存占位文件到 `raw/01-papers/`（秒级，不 fetch 全文）
-- `youtube.com` / `youtu.be` → yt-dlp 提取字幕到 `raw/04-transcripts/`
-- `github.com` → fetch raw README 到 `raw/03-github/`
+- `arxiv.org` → fetch abs 页，保存占位文件到 `raw/`（秒级，不 fetch 全文）
+- `youtube.com` / `youtu.be` → yt-dlp 提取字幕到 `raw/`
+- `github.com` → fetch raw README 到 `raw/`
 - `.pdf` URL（非 arxiv）→ curl 下载 + pdftotext 提取；失败则 pending-download 占位
-- 其他网页 → WebFetch 到 `raw/02-articles/`；403/反爬时自动用 Jina Reader 重试（`https://r.jina.ai/{url}`）
+- 其他网页 → WebFetch 到 `raw/`；403/反爬时自动用 Jina Reader 重试（`https://r.jina.ai/{url}`）
 
 **顺序处理，失败不中断**：某条 URL 失败（网络错误、反爬等）记录失败原因，继续处理下一条。
 
@@ -64,9 +64,9 @@ description: 批量 clip 多个 URL，支持直接传 URL 列表或文本文件�
 
 | # | URL | 保存路径 | Status |
 |---|-----|---------|--------|
-| 1 | arxiv.org/abs/... | raw/01-papers/2026-05-2501.12948-xxx.md | clipped |
-| 2 | youtube.com/... | raw/04-transcripts/2026-05-xxx.md | clipped |
-| 3 | example.com/... | raw/02-articles/2026-05-xxx.md | clipped |
+| 1 | arxiv.org/abs/... | raw/2026-05-2501.12948-xxx.md | clipped |
+| 2 | youtube.com/... | raw/2026-05-xxx.md | clipped |
+| 3 | example.com/... | raw/2026-05-xxx.md | clipped |
 | 4 | paywalled.com/... | — | failed: 403 |
 
 共 3 成功，1 失败。建议 /batch 处理所有 clipped 文件。
@@ -94,7 +94,7 @@ pending_download: N
 {完整汇总表}
 
 ## 后续建议
-- `/batch raw/01-papers/` 处理所有 clipped 论文
+- `/batch raw/` 处理所有 clipped 文件
 - pending-download 条目需手动下载后再 `/ingest`
 ```
 

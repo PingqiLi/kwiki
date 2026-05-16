@@ -30,7 +30,7 @@ uv run python .claude/scripts/clip.py "$ARGUMENTS"
 **通用网页处理（needs_webfetch）：**
 1. WebFetch `fetch_url`；失败则 WebFetch `jina_url`
 2. 将内容写入 `suggested_path`，frontmatter 包含 source_url / clipped_at / title / category / status / fetched_via
-3. `uv run python .claude/scripts/manifest.py add "{URL}" --path ... --category 02-articles --title ...`
+3. `uv run python .claude/scripts/manifest.py add "{URL}" --path ... --category raw --title ...`
 4. 两者均失败 → `manifest.py update --status pending --error "..."`, 停止
 
 ---

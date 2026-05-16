@@ -5,7 +5,7 @@ Always run from wiki root.
 
 Usage:
   inbox.py scan           -- list .md files in raw/inbox/ not yet in manifest
-  inbox.py process <file> -- rename + move to raw/<category>/ + register in manifest
+  inbox.py process <file> -- rename + move to raw/ + register in manifest
   inbox.py process-all    -- process every untracked file in inbox
 
 Output: JSON to stdout.
@@ -86,13 +86,7 @@ def extract_date_prefix(fm: dict, content: str) -> str:
 
 
 def detect_category(fm: dict, content: str) -> str:
-    if fm.get('arxiv_id') or re.search(r'arxiv\.org', content):
-        return '01-papers'
-    if fm.get('video_id') or re.search(r'youtube\.com|youtu\.be', content):
-        return '04-transcripts'
-    if re.search(r'github\.com', fm.get('source_url', '')):
-        return '03-github'
-    return '02-articles'
+    return 'raw'
 
 
 def build_frontmatter(fm: dict, title: str, category: str, source_url: str) -> str:
@@ -128,7 +122,7 @@ def process_file(file_path: Path) -> dict:
     category = detect_category(fm, content)
     source_url = fm.get('source_url', '')
 
-    target_dir = Path(f'raw/{category}')
+    target_dir = Path('raw')
     target_dir.mkdir(parents=True, exist_ok=True)
 
     slug = slugify(title)

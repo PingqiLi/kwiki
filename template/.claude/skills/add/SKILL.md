@@ -18,7 +18,7 @@ uv run python .claude/scripts/inbox.py process-all
 ```
 返回 JSON 数组，每项含 `path`、`url_key`。将所有 `path` 加入待 ingest 队列（已 clipped，跳过 clip）。
 
-### B. 目录路径（如 `raw/02-articles/`）
+### B. 目录路径（如 `raw/`）
 扫描目录中不在 manifest 的文件：
 ```bash
 uv run python .claude/scripts/manifest.py list-untracked "{目录}"
@@ -29,7 +29,7 @@ uv run python .claude/scripts/manifest.py list-untracked "{目录}"
 直接加入待 ingest 队列（跳过 clip）。若不在 manifest，先注册：
 ```bash
 uv run python .claude/scripts/manifest.py add "file:{path}" --path "{path}" \
-  --category "{02-articles|01-papers|...}" --status clipped
+  --category "raw" --status clipped
 ```
 
 ### D. URL 列表文件（.md 或 .txt，含 `https://` 行）

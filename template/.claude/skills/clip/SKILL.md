@@ -1,9 +1,9 @@
 ---
 name: clip
-description: 抓取 URL 内容，自动识别类别，归档到对应 raw/ 子目录，不 ingest
+description: 抓取 URL 内容，自动识别类别，归档到 raw/，不 ingest
 ---
 
-将以下 URL 的内容抓取并归档到 raw/ 对应目录（不 ingest，只存档）：
+将以下 URL 的内容抓取并归档到 raw/（不 ingest，只存档）：
 
 **URL：** $ARGUMENTS
 
@@ -41,7 +41,7 @@ description: 抓取 URL 内容，自动识别类别，归档到对应 raw/ 子�
 3. 获取视频标题（从 yt-dlp 输出或元数据中提取）
 4. 生成目标文件名：`YYYY-MM-{title-slug}.md`（日期取上传日期）
 5. 写入最终 .md 文件（见下方 frontmatter 格式），删除临时 .vtt 文件
-6. 保存到 `raw/04-transcripts/`
+6. 保存到 `raw/`
 
 **注意：** 若视频无任何字幕（自动或人工），告知用户该视频无可提取文字稿，clip 终止。
 
@@ -56,7 +56,7 @@ description: 抓取 URL 内容，自动识别类别，归档到对应 raw/ 子�
 执行步骤：
 1. 提取 arxiv ID（从 abs/、pdf/、html/ 任意格式 URL 中解析，统一为纯 ID）
 2. Fetch `https://arxiv.org/abs/{id}` 获取摘要页（快，只含标题/作者/abstract）
-3. 写入占位文件到 `raw/01-papers/`，frontmatter 中记录 arxiv ID 和原始 URL
+3. 写入占位文件到 `raw/`，frontmatter 中记录 arxiv ID 和原始 URL
 4. 文件命名：`YYYY-MM-{arxiv-id}-{title-slug}.md`
 5. 正文只写 abstract，加注释说明全文在 ingest 时获取
 
@@ -68,7 +68,7 @@ arxiv_id: {id}
 clipped_at: YYYY-MM-DD
 title: {论文标题}
 authors: {作者列表}
-category: 01-papers
+category: raw
 status: clipped
 ---
 
@@ -96,7 +96,7 @@ status: clipped
    ```
 3. **成功**（提取到有效文本）：
    - 清洗文本，去除页眉页脚等杂音
-   - 保存到 `raw/01-papers/{YYYY-MM}-{title-slug}.md`，`status: clipped`
+   - 保存到 `raw/{YYYY-MM}-{title-slug}.md`，`status: clipped`
    - 删除 `/tmp/clip_download.pdf`
 4. **失败**（curl 超时、403、或 pdftotext 输出为空）：
    - 生成 pending-download 占位文件，记录来源 URL 和失败原因
@@ -110,7 +110,7 @@ source_url: {URL}
 download_url: {URL}
 clipped_at: YYYY-MM-DD
 title: {从 URL 推断的标题}
-category: 01-papers
+category: raw
 status: pending-download
 ---
 ```
@@ -126,7 +126,7 @@ status: pending-download
    `https://raw.githubusercontent.com/{user}/{repo}/main/README.md`
    （main 失败则尝试 master）
 2. 若是具体文件路径，直接转换为 raw 地址
-3. WebFetch 获取内容，保存到 `raw/03-github/`
+3. WebFetch 获取内容，保存到 `raw/`
 4. 文件命名：`YYYY-MM-{repo-name}-readme.md`
 
 ---
@@ -137,7 +137,7 @@ status: pending-download
 
 执行步骤：
 1. WebFetch 获取内容
-2. 成功 → 保存到 `raw/02-articles/`，文件命名 `YYYY-MM-{title-slug}.md`
+2. 成功 → 保存到 `raw/`，文件命名 `YYYY-MM-{title-slug}.md`
 3. 失败（403 / 反爬）→ **自动用 Jina Reader 重试**：
    WebFetch `https://r.jina.ai/{原始URL}`
 4. Jina 成功 → 正常保存，frontmatter 加注 `fetched_via: jina`
@@ -152,7 +152,7 @@ status: pending-download
 source_url: {原始 URL}
 clipped_at: {今天日期 YYYY-MM-DD}
 title: {标题}
-category: {01-papers | 02-articles | 03-github | 04-transcripts}
+category: raw
 status: clipped | partial | pending-download
 ---
 ```

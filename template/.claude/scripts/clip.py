@@ -10,7 +10,7 @@ Return JSON (stdout):
   {"status": "skip",          "reason": "already_ingested|already_clipped", "path": "..."}
   {"status": "clipped",       "path": "raw/...", "title": "..."}
   {"status": "needs_webfetch","fetch_url": "...", "jina_url": "...",
-                               "suggested_path": "raw/02-articles/...", "category": "02-articles"}
+                               "suggested_path": "raw/...", "category": "raw"}
   {"status": "pending",       "error": "...", "url": "..."}
 """
 import sys
@@ -114,7 +114,7 @@ def clip_arxiv(url: str) -> dict:
         authors = re.sub(r'\s+', ' ', authors).strip()
 
     slug = slugify(title)
-    path = Path('raw/01-papers') / f'{month_prefix()}-{arxiv_id}-{slug}.md'
+    path = Path('raw') / f'{month_prefix()}-{arxiv_id}-{slug}.md'
     path.parent.mkdir(parents=True, exist_ok=True)
 
     path.write_text(
@@ -124,19 +124,19 @@ def clip_arxiv(url: str) -> dict:
         f'clipped_at: {today_iso()}\n'
         f'title: "{title}"\n'
         f'authors: "{authors}"\n'
-        f'category: 01-papers\n'
+        f'category: raw\n'
         f'status: clipped\n'
         f'---\n\n'
         f'## Abstract\n\n{abstract}\n\n'
         f'<!-- 全文将在 ingest 时从 https://arxiv.org/html/{arxiv_id} 获取 -->\n',
         encoding='utf-8',
     )
-    mf.add_entry(url, str(path), '01-papers', title=title)
+    mf.add_entry(url, str(path), 'raw', title=title)
     return {'status': 'clipped', 'path': str(path), 'title': title, 'arxiv_id': arxiv_id}
 
 
 def clip_youtube(url: str) -> dict:
-    Path('raw/04-transcripts').mkdir(parents=True, exist_ok=True)
+    Path('raw').mkdir(parents=True, exist_ok=True)
 
     # metadata
     r = subprocess.run(
@@ -152,7 +152,7 @@ def clip_youtube(url: str) -> dict:
     title, upload_date, vid_id = parts[0], parts[1], parts[2]
 
     # subtitles
-    out_tpl = 'raw/04-transcripts/%(upload_date)s-%(id)s.%(ext)s'
+    out_tpl = 'raw/%(upload_date)s-%(id)s.%(ext)s'
     subprocess.run(
         ['yt-dlp', '--write-auto-sub', '--sub-lang', 'en,zh-Hans',
          '--skip-download', '--sub-format', 'vtt', '--no-playlist',
@@ -160,7 +160,7 @@ def clip_youtube(url: str) -> dict:
         capture_output=True, text=True, timeout=120,
     )
 
-    vtt_files = list(Path('raw/04-transcripts').glob(f'*{vid_id}*.vtt'))
+    vtt_files = list(Path('raw').glob(f'*{vid_id}*.vtt'))
     if not vtt_files:
         return {'status': 'pending', 'error': 'No subtitles available', 'url': url}
 
@@ -183,7 +183,7 @@ def clip_youtube(url: str) -> dict:
         vf.unlink(missing_ok=True)
 
     slug = slugify(title)
-    path = Path('raw/04-transcripts') / f'{date_prefix}-{slug}.md'
+    path = Path('raw') / f'{date_prefix}-{slug}.md'
     path.write_text(
         f'---\n'
         f'source_url: {url}\n'
@@ -191,12 +191,12 @@ def clip_youtube(url: str) -> dict:
         f'clipped_at: {today_iso()}\n'
         f'title: "{title}"\n'
         f'upload_date: {date_prefix}\n'
-        f'category: 04-transcripts\n'
+        f'category: raw\n'
         f'status: clipped\n'
         f'---\n\n' + '\n'.join(lines) + '\n',
         encoding='utf-8',
     )
-    mf.add_entry(url, str(path), '04-transcripts', title=title)
+    mf.add_entry(url, str(path), 'raw', title=title)
     return {'status': 'clipped', 'path': str(path), 'title': title}
 
 
@@ -230,7 +230,7 @@ def clip_github(url: str) -> dict:
 
     repo_name = repo.split('/')[-1]
     title = f'{repo} README'
-    path = Path('raw/03-github') / f'{month_prefix()}-{slugify(repo_name)}-readme.md'
+    path = Path('raw') / f'{month_prefix()}-{slugify(repo_name)}-readme.md'
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         f'---\n'
@@ -238,17 +238,17 @@ def clip_github(url: str) -> dict:
         f'raw_url: {used_url}\n'
         f'clipped_at: {today_iso()}\n'
         f'title: "{title}"\n'
-        f'category: 03-github\n'
+        f'category: raw\n'
         f'status: clipped\n'
         f'---\n\n{content_text}\n',
         encoding='utf-8',
     )
-    mf.add_entry(url, str(path), '03-github', title=title)
+    mf.add_entry(url, str(path), 'raw', title=title)
     return {'status': 'clipped', 'path': str(path), 'title': title}
 
 
 def clip_pdf(url: str) -> dict:
-    Path('raw/01-papers').mkdir(parents=True, exist_ok=True)
+    Path('raw').mkdir(parents=True, exist_ok=True)
     tmp = Path('/tmp/clip_download.pdf')
 
     r = subprocess.run(
@@ -268,18 +268,18 @@ def clip_pdf(url: str) -> dict:
     first_lines = [l.strip() for l in r2.stdout.split('\n') if l.strip()][:3]
     title = first_lines[0][:100] if first_lines else 'untitled'
     slug = slugify(title)
-    path = Path('raw/01-papers') / f'{month_prefix()}-{slug}.md'
+    path = Path('raw') / f'{month_prefix()}-{slug}.md'
     path.write_text(
         f'---\n'
         f'source_url: {url}\n'
         f'clipped_at: {today_iso()}\n'
         f'title: "{title}"\n'
-        f'category: 01-papers\n'
+        f'category: raw\n'
         f'status: clipped\n'
         f'---\n\n{r2.stdout}\n',
         encoding='utf-8',
     )
-    mf.add_entry(url, str(path), '01-papers', title=title)
+    mf.add_entry(url, str(path), 'raw', title=title)
     return {'status': 'clipped', 'path': str(path), 'title': title}
 
 
@@ -288,13 +288,13 @@ def clip_web(url: str) -> dict:
     # Derive a reasonable slug from the URL path
     path_part = url.rstrip('/').split('/')[-1].split('?')[0]
     slug = slugify(path_part) or 'article'
-    suggested_path = f'raw/02-articles/{month_prefix()}-{slug}.md'
+    suggested_path = f'raw/{month_prefix()}-{slug}.md'
     return {
         'status': 'needs_webfetch',
         'fetch_url': url,
         'jina_url': f'https://r.jina.ai/{url}',
         'suggested_path': suggested_path,
-        'category': '02-articles',
+        'category': 'raw',
     }
 
 
