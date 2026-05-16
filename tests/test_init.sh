@@ -53,3 +53,20 @@ out="$(assert_exit 0 "$KWIKI" init --name my-special "$NAMED")"
 entry_name=$(jq -r --arg p "$NAMED" '.[] | select(.path == $p) | .name' "$REG")
 assert_eq "$entry_name" "my-special"
 pass
+
+start_test "init does not copy untracked scratch files from template"
+# Plant a sentinel under template/ that mimics .venv/__pycache__/etc.
+SENTINEL_DIR="$REPO_ROOT/template/.scratch-test-only"
+mkdir -p "$SENTINEL_DIR"
+touch "$SENTINEL_DIR/marker.txt"
+
+CLEAN_WIKI="$REAL_TEST_HOME/clean-wiki"
+init_out=$("$KWIKI" init "$CLEAN_WIKI" 2>&1)
+init_rc=$?
+
+# Always remove the sentinel from template/ before assertions.
+rm -rf "$SENTINEL_DIR"
+
+[[ "$init_rc" == "0" ]] || fail "init failed: $init_out"
+[[ ! -e "$CLEAN_WIKI/.scratch-test-only" ]] || fail "untracked .scratch-test-only leaked into init'd wiki"
+pass

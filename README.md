@@ -32,6 +32,10 @@ kwiki init ~/Documents/my-wiki
 # Track an existing wiki directory:
 kwiki register ~/Documents/aiwiki
 
+# Remove an entry from the registry (path or --name):
+kwiki unregister ~/Documents/aiwiki
+kwiki unregister --name aiwiki
+
 # List all tracked wikis:
 kwiki list
 ```

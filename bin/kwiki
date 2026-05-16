@@ -63,11 +63,12 @@ registry_has_path() {
 usage() {
   cat <<'EOF'
 Usage:
-  kwiki init [--name NAME] <path>     Create a new wiki at <path>
-  kwiki register [--name NAME] <path> Track an existing wiki
-  kwiki list                          List all tracked wikis
-  kwiki --help                        Show this message
-  kwiki --version                     Show version
+  kwiki init [--name NAME] <path>       Create a new wiki at <path>
+  kwiki register [--name NAME] <path>   Track an existing wiki
+  kwiki unregister <path | --name NAME> Remove an entry from the registry
+  kwiki list                            List all tracked wikis
+  kwiki --help                          Show this message
+  kwiki --version                       Show version
 EOF
 }
 
@@ -195,8 +196,24 @@ cmd_init() {
     return 1
   fi
 
-  # Copy template content (including dotfiles) into target.
-  cp -R "$tpl/." "$target/"
+  local repo
+  repo="$(cd "$tpl/.." && pwd -P)"
+  if ! git -C "$repo" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    echo "error: kwiki repo at $repo is not a git working tree (cannot determine tracked files)" >&2
+    return 1
+  fi
+
+  # Copy only git-tracked files from template/. Skips .venv, __pycache__,
+  # .pytest_cache, and any other untracked scratch left behind in template/.
+  # Uses ls-files (working-tree view) so in-progress template edits are
+  # included; .gitignored paths are excluded by definition.
+  local f rel dest_dir
+  while IFS= read -r -d '' f; do
+    rel="${f#template/}"
+    dest_dir="$target/$(dirname "$rel")"
+    mkdir -p "$dest_dir"
+    cp -p "$repo/$f" "$target/$rel"
+  done < <(cd "$repo" && git ls-files -z -- template/)
 
   local abs
   abs="$(cd "$target" && pwd -P)"
@@ -212,6 +229,68 @@ cmd_init() {
   echo "Created wiki at $abs"
   echo "Next: cd $abs && claude   (or: codex)"
   echo "Fill the <FILL_ME> placeholders in CLAUDE.md."
+}
+
+cmd_unregister() {
+  local by_name=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --name)
+        by_name="$2"
+        shift 2
+        ;;
+      --name=*)
+        by_name="${1#--name=}"
+        shift
+        ;;
+      -*)
+        echo "error: unknown option '$1'" >&2
+        return 1
+        ;;
+      *)
+        break
+        ;;
+    esac
+  done
+
+  local reg
+  reg="$(registry_path)"
+  if [[ ! -s "$reg" ]]; then
+    echo "error: registry is empty" >&2
+    return 1
+  fi
+
+  local key value
+  if [[ -n "$by_name" ]]; then
+    key="name"
+    value="$by_name"
+  else
+    if [[ $# -lt 1 ]]; then
+      echo "error: kwiki unregister requires a <path> or --name NAME" >&2
+      return 1
+    fi
+    key="path"
+    # Resolve to canonical path if it still exists; otherwise use raw arg
+    # so stale entries can be removed even after the dir is gone.
+    if [[ -d "$1" ]]; then
+      value="$(cd "$1" && pwd -P)"
+    else
+      value="$1"
+    fi
+  fi
+
+  local hit
+  hit="$(jq --arg k "$key" --arg v "$value" 'map(select(.[$k] == $v)) | length' "$reg")"
+  if [[ "$hit" -eq 0 ]]; then
+    echo "error: $value is not registered" >&2
+    return 1
+  fi
+
+  local tmp
+  tmp="$(mktemp)"
+  jq --arg k "$key" --arg v "$value" 'map(select(.[$k] != $v))' "$reg" > "$tmp"
+  mv "$tmp" "$reg"
+  echo "Unregistered $value"
 }
 
 if [[ $# -eq 0 ]]; then
@@ -235,6 +314,10 @@ case "$1" in
   register)
     shift
     cmd_register "$@"
+    ;;
+  unregister)
+    shift
+    cmd_unregister "$@"
     ;;
   list)
     shift
