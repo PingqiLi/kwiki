@@ -3,6 +3,12 @@ set -euo pipefail
 
 VERSION="0.1.0"
 
+# Registry location: XDG-compliant, with HOME fallback.
+registry_path() {
+  local cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+  echo "$cfg/kwiki/registry.json"
+}
+
 usage() {
   cat <<'EOF'
 Usage:
@@ -12,6 +18,29 @@ Usage:
   kwiki --help                        Show this message
   kwiki --version                     Show version
 EOF
+}
+
+cmd_list() {
+  local reg
+  reg="$(registry_path)"
+  if [[ ! -s "$reg" ]]; then
+    echo "No wikis registered. Run \`kwiki init <path>\` or \`kwiki register <path>\`."
+    return 0
+  fi
+
+  # Use jq to produce a tab-separated table sorted by added desc.
+  local rows
+  rows="$(jq -r 'sort_by(.added) | reverse | .[] | [.name, .kind, .path, .added] | @tsv' "$reg")"
+
+  if [[ -z "$rows" ]]; then
+    echo "No wikis registered. Run \`kwiki init <path>\` or \`kwiki register <path>\`."
+    return 0
+  fi
+
+  {
+    printf 'NAME\tKIND\tPATH\tADDED\n'
+    echo "$rows"
+  } | column -t -s $'\t'
 }
 
 if [[ $# -eq 0 ]]; then
@@ -28,10 +57,17 @@ case "$1" in
     echo "kwiki $VERSION"
     exit 0
     ;;
-  init|register|list)
-    # Subcommands wired up in later tasks.
-    echo "error: subcommand '$1' not yet implemented" >&2
+  init)
+    echo "error: subcommand 'init' not yet implemented" >&2
     exit 1
+    ;;
+  register)
+    echo "error: subcommand 'register' not yet implemented" >&2
+    exit 1
+    ;;
+  list)
+    shift
+    cmd_list "$@"
     ;;
   *)
     echo "error: unknown subcommand '$1'" >&2
