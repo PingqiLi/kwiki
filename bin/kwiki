@@ -13,6 +13,16 @@ today_iso() {
   date -u +%Y-%m-%d
 }
 
+# Find the template/ directory relative to the kwiki script. Resolves
+# symlinks (e.g., the install.sh-created link in ~/.local/bin).
+template_path() {
+  local self
+  self="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "${BASH_SOURCE[0]}")"
+  local repo
+  repo="$(cd "$(dirname "$self")/.." && pwd -P)"
+  echo "$repo/template"
+}
+
 # Append an entry to the registry atomically.
 # Args: name, path, kind
 registry_append() {
@@ -134,6 +144,76 @@ cmd_register() {
   echo "Registered $name -> $abs"
 }
 
+cmd_init() {
+  local name=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --name)
+        name="$2"
+        shift 2
+        ;;
+      --name=*)
+        name="${1#--name=}"
+        shift
+        ;;
+      -*)
+        echo "error: unknown option '$1'" >&2
+        return 1
+        ;;
+      *)
+        break
+        ;;
+    esac
+  done
+
+  if [[ $# -lt 1 ]]; then
+    echo "error: kwiki init requires a path argument" >&2
+    return 1
+  fi
+
+  local target="$1"
+
+  if [[ -e "$target" && ! -d "$target" ]]; then
+    echo "error: path exists and is not a directory: $target" >&2
+    return 1
+  fi
+
+  if [[ -d "$target" ]]; then
+    # Reject if non-empty.
+    if [[ -n "$(ls -A "$target" 2>/dev/null)" ]]; then
+      echo "error: path is not empty: $target" >&2
+      return 1
+    fi
+  else
+    mkdir -p "$target"
+  fi
+
+  local tpl
+  tpl="$(template_path)"
+  if [[ ! -d "$tpl" ]]; then
+    echo "error: template directory not found at $tpl" >&2
+    return 1
+  fi
+
+  # Copy template content (including dotfiles) into target.
+  cp -R "$tpl/." "$target/"
+
+  local abs
+  abs="$(cd "$target" && pwd -P)"
+
+  # Optional: git init if available and not already a repo.
+  if command -v git >/dev/null 2>&1 && [[ ! -d "$abs/.git" ]]; then
+    git -C "$abs" init -q -b main 2>/dev/null || true
+  fi
+
+  [[ -n "$name" ]] || name="$(basename "$abs")"
+  registry_append "$name" "$abs" "init"
+
+  echo "Created wiki at $abs"
+  echo "Next: cd $abs && claude   (or: codex)"
+  echo "Fill the <FILL_ME> placeholders in CLAUDE.md."
+}
+
 if [[ $# -eq 0 ]]; then
   usage >&2
   exit 1
@@ -149,8 +229,8 @@ case "$1" in
     exit 0
     ;;
   init)
-    echo "error: subcommand 'init' not yet implemented" >&2
-    exit 1
+    shift
+    cmd_init "$@"
     ;;
   register)
     shift
