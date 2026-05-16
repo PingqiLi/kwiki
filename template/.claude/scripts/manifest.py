@@ -103,7 +103,7 @@ import uuid
 
 def begin_transaction(url: str) -> dict:
     """Generate a fresh transaction id and return { url, txid }.
-    Caller is responsible for setting AIWIKI_TXID env var to this txid
+    Caller is responsible for setting KWIKI_TXID env var to this txid
     for all safe_write calls within the transaction."""
     txid = uuid.uuid4().hex[:12]
     return {"url": url, "txid": txid}

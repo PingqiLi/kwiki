@@ -50,7 +50,7 @@ def test_rewrite_reports_unresolved(page_factory, tmp_wiki):
 
 def test_build_against_real_wiki():
     """Smoke test against the actual wiki/. Must not crash on any page."""
-    real_wiki = Path("/Users/patrick/Documents/wiki/wiki")
+    real_wiki = Path("/path/to/real/wiki")
     if not real_wiki.exists():
         return  # skip when running outside wiki
     idx = build_index(real_wiki)

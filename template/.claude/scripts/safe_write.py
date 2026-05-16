@@ -6,7 +6,7 @@ rolled back from .wiki-history/.
 Side effects on success:
   - When the target is under wiki/, .aliases.json and .graph.json are deleted
     so that subsequent reads rebuild from current state.
-  - If env AIWIKI_TXID is set, backups include the txid so a transaction
+  - If env KWIKI_TXID is set, backups include the txid so a transaction
     rollback can find them.
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ def _timestamp() -> str:
 
 
 def _txid_suffix() -> str:
-    txid = os.environ.get("AIWIKI_TXID", "").strip()
+    txid = os.environ.get("KWIKI_TXID", "").strip()
     return f".tx-{txid}" if txid else ""
 
 

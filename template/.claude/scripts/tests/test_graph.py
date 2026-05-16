@@ -109,7 +109,7 @@ def test_suggest_unlinked_skips_already_linked(page_factory, tmp_wiki):
 
 def test_real_wiki_smoke(capsys):
     """Smoke test against actual wiki/. Reports counts. Must not crash."""
-    real = Path("/Users/patrick/Documents/wiki/wiki")
+    real = Path("/path/to/real/wiki")
     if not real.exists():
         return
     g = build_graph(real)

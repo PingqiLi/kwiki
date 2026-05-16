@@ -22,7 +22,7 @@ description: 抓取 URL 内容，自动识别类别，归档到对应 raw/ 子�
    ```bash
    yt-dlp --write-auto-sub --sub-lang en,zh-Hans --skip-download \
      --sub-format vtt --no-playlist \
-     --output "/Users/patrick/Documents/wiki/raw/04-transcripts/%(upload_date)s-%(id)s.%(ext)s" \
+     --output "raw/%(upload_date)s-%(id)s.%(ext)s" \
      "<URL>"
    ```
 2. 找到生成的 .vtt 文件，用 python3 清洗为纯文本：

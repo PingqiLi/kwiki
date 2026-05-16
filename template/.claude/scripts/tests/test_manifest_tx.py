@@ -25,9 +25,9 @@ def test_rollback_via_manifest_calls_safe_write(tmp_wiki, monkeypatch):
     from safe_write import write_page
     target = tmp_wiki / "wiki/concepts/T.md"
     target.write_text("orig")
-    monkeypatch.setenv("AIWIKI_TXID", "rb-test")
+    monkeypatch.setenv("KWIKI_TXID", "rb-test")
     write_page(target, "modified")
-    monkeypatch.delenv("AIWIKI_TXID")
+    monkeypatch.delenv("KWIKI_TXID")
     result = mrb("rb-test")
     assert len(result["rolled_back"]) == 1
     assert target.read_text() == "orig"

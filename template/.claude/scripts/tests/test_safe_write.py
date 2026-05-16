@@ -71,7 +71,7 @@ def test_write_outside_wiki_keeps_caches(tmp_wiki):
 
 
 def test_txid_tagged_backup(tmp_wiki, monkeypatch):
-    monkeypatch.setenv("AIWIKI_TXID", "abc123")
+    monkeypatch.setenv("KWIKI_TXID", "abc123")
     target = tmp_wiki / "wiki/concepts/Y.md"
     target.write_text("v1")
     write_page(target, "v2")
@@ -81,7 +81,7 @@ def test_txid_tagged_backup(tmp_wiki, monkeypatch):
 
 
 def test_rollback_restores_txid_files(tmp_wiki, monkeypatch):
-    monkeypatch.setenv("AIWIKI_TXID", "tx-rollback-test")
+    monkeypatch.setenv("KWIKI_TXID", "tx-rollback-test")
     # Pre-existing files
     a = tmp_wiki / "wiki/concepts/A.md"
     b = tmp_wiki / "wiki/entities/B.md"
@@ -107,7 +107,7 @@ def test_rollback_no_match_is_safe(tmp_wiki):
 
 
 def test_no_txid_means_no_suffix(tmp_wiki, monkeypatch):
-    monkeypatch.delenv("AIWIKI_TXID", raising=False)
+    monkeypatch.delenv("KWIKI_TXID", raising=False)
     target = tmp_wiki / "wiki/concepts/Z.md"
     target.write_text("v1")
     write_page(target, "v2")
