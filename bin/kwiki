@@ -9,6 +9,47 @@ registry_path() {
   echo "$cfg/kwiki/registry.json"
 }
 
+today_iso() {
+  date -u +%Y-%m-%d
+}
+
+# Append an entry to the registry atomically.
+# Args: name, path, kind
+registry_append() {
+  local name="$1" path="$2" kind="$3"
+  local reg
+  reg="$(registry_path)"
+  mkdir -p "$(dirname "$reg")"
+
+  if [[ ! -s "$reg" ]]; then
+    echo "[]" > "$reg"
+  fi
+
+  local added
+  added="$(today_iso)"
+
+  local tmp
+  tmp="$(mktemp)"
+  jq --arg name "$name" \
+     --arg path "$path" \
+     --arg kind "$kind" \
+     --arg added "$added" \
+     '. + [{name: $name, path: $path, kind: $kind, added: $added}]' \
+     "$reg" > "$tmp"
+  mv "$tmp" "$reg"
+}
+
+# Check whether a path is already in the registry (returns 0 if found).
+registry_has_path() {
+  local target="$1"
+  local reg
+  reg="$(registry_path)"
+  [[ -s "$reg" ]] || return 1
+  local hit
+  hit="$(jq -r --arg p "$target" 'map(select(.path == $p)) | length' "$reg")"
+  [[ "$hit" -gt 0 ]]
+}
+
 usage() {
   cat <<'EOF'
 Usage:
@@ -43,6 +84,56 @@ cmd_list() {
   } | column -t -s $'\t'
 }
 
+cmd_register() {
+  local name=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --name)
+        name="$2"
+        shift 2
+        ;;
+      --name=*)
+        name="${1#--name=}"
+        shift
+        ;;
+      -*)
+        echo "error: unknown option '$1'" >&2
+        return 1
+        ;;
+      *)
+        break
+        ;;
+    esac
+  done
+
+  if [[ $# -lt 1 ]]; then
+    echo "error: kwiki register requires a path argument" >&2
+    return 1
+  fi
+
+  local raw_path="$1"
+  if [[ ! -e "$raw_path" ]]; then
+    echo "error: path does not exist: $raw_path" >&2
+    return 1
+  fi
+  if [[ ! -d "$raw_path" ]]; then
+    echo "error: path is not a directory: $raw_path" >&2
+    return 1
+  fi
+
+  local abs
+  abs="$(cd "$raw_path" && pwd -P)"
+
+  if registry_has_path "$abs"; then
+    echo "error: $abs is already registered" >&2
+    return 1
+  fi
+
+  [[ -n "$name" ]] || name="$(basename "$abs")"
+  registry_append "$name" "$abs" "register"
+  echo "Registered $name -> $abs"
+}
+
 if [[ $# -eq 0 ]]; then
   usage >&2
   exit 1
@@ -62,8 +153,8 @@ case "$1" in
     exit 1
     ;;
   register)
-    echo "error: subcommand 'register' not yet implemented" >&2
-    exit 1
+    shift
+    cmd_register "$@"
     ;;
   list)
     shift
