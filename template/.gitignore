@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.venv/
+
+# Caches and ephemeral state managed by scripts
+.aliases.json
+.graph.json
+.forward_refs.json
+
+# safe_write history
+.wiki-history/
