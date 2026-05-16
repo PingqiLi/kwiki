@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+VERSION="0.1.0"
+
+usage() {
+  cat <<'EOF'
+Usage:
+  kwiki init [--name NAME] <path>     Create a new wiki at <path>
+  kwiki register [--name NAME] <path> Track an existing wiki
+  kwiki list                          List all tracked wikis
+  kwiki --help                        Show this message
+  kwiki --version                     Show version
+EOF
+}
+
+if [[ $# -eq 0 ]]; then
+  usage >&2
+  exit 1
+fi
+
+case "$1" in
+  -h|--help)
+    usage
+    exit 0
+    ;;
+  -V|--version)
+    echo "kwiki $VERSION"
+    exit 0
+    ;;
+  init|register|list)
+    # Subcommands wired up in later tasks.
+    echo "error: subcommand '$1' not yet implemented" >&2
+    exit 1
+    ;;
+  *)
+    echo "error: unknown subcommand '$1'" >&2
+    usage >&2
+    exit 1
+    ;;
+esac
